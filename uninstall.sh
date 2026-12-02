@@ -1,7 +1,10 @@
-sudo apt remove --purge -y winehq-stable wine-stable wine-stable-amd64 wine-stable-i386 && \
-sudo apt autoremove -y && \
-rm -rf ~/.wine ~/.wine-aoe ~/.cache/winetricks ~/.local/share/winetricks && \
-rm -f ~/.local/share/applications/aoe-ror.desktop ~/.local/bin/aoe-ror && \
-sudo rm -f /etc/apt/sources.list.d/winehq-*.sources && \
-sudo rm -f /etc/apt/keyrings/winehq-archive.key && \
-sudo apt update
+#!/bin/bash
+
+set -e
+
+rm -rf ~/.wine-aoe ~/.local/share/aoe-ror
+rm -f ~/.local/share/applications/aoe-ror.desktop ~/.local/bin/aoe-ror
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$HOME/.local/share/applications" || true
+fi
