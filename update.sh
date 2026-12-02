@@ -2,10 +2,13 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 INSTALL_URL="https://raw.githubusercontent.com/pvhieu9702/aoe-ubuntu-24.04/master/install.sh"
 
-if [ -f "$SCRIPT_DIR/install.sh" ]; then
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/install.sh" ]; then
     exec bash "$SCRIPT_DIR/install.sh" --update "$@"
 fi
 

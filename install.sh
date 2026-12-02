@@ -2,7 +2,10 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 
 GAME_ZIP_URL="https://github.com/pvhieu9702/aoe-ubuntu-24.04/raw/refs/heads/master/AOEFULL.zip"
 ICON_URL="https://github.com/pvhieu9702/aoe-ubuntu-24.04/raw/refs/heads/master/icon.png"
@@ -140,7 +143,7 @@ apply_prefix_tweaks() {
 extract_game() {
     echo "=== Extract game ==="
     local game_zip_src="" cleanup_zip=0
-    if [ -f "$SCRIPT_DIR/AOEFULL.zip" ]; then
+    if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/AOEFULL.zip" ]; then
         game_zip_src="$SCRIPT_DIR/AOEFULL.zip"
     else
         mkdir -p "$GAME_DIR_LOCAL"
@@ -268,24 +271,8 @@ EOF
 
     cat >> "$LAUNCHER_BIN" << 'EOF'
 
-MODE="${1:-fullscreen}"
-
 game_running() {
     pgrep -u "$(id -u)" -fi '^[a-z]:\\.*\\empiresxhd\.exe' >/dev/null 2>&1
-}
-
-screen_res() {
-    local r=""
-    if command -v xrandr >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
-        r=$(xrandr --current 2>/dev/null | awk '/\*/{print $1; exit}' || true)
-    fi
-    if [ -z "$r" ] && command -v xdpyinfo >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
-        r=$(xdpyinfo 2>/dev/null | awk '/dimensions:/{print $2; exit}' || true)
-    fi
-    case "$r" in
-        [0-9]*x[0-9]*) echo "$r" ;;
-        *) echo "1920x1080" ;;
-    esac
 }
 
 ensure_grab_fullscreen() {
@@ -329,21 +316,7 @@ export WINEDLLOVERRIDES="ddraw=n,b"
 
 cd "$GAME_ROOT"
 rc=0
-if [ "$MODE" = "--windowed" ] || [ "$MODE" = "windowed" ]; then
-    S_RES=$(screen_res)
-    SW=${S_RES%x*}
-    SH=${S_RES#*x}
-    if [ -n "${AOE_RES:-}" ]; then
-        RES="$AOE_RES"
-    elif [ "$SW" -ge 1320 ] 2>/dev/null && [ "$SH" -ge 1020 ] 2>/dev/null; then
-        RES="1280x960"
-    else
-        RES="1024x768"
-    fi
-    "$WINE_BIN" explorer "/desktop=AOE,$RES" Empiresxhd.exe || rc=$?
-else
-    "$WINE_BIN" Empiresxhd.exe || rc=$?
-fi
+"$WINE_BIN" Empiresxhd.exe || rc=$?
 
 # Wait briefly for game process to exit, then clean up background processes (e.g. dplaysvr.exe)
 for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -363,7 +336,7 @@ EOF
 install_icon() {
     echo "=== Install desktop icon ==="
     mkdir -p "$ICON_DIR" "$HOME/.local/share/icons"
-    if [ -f "$SCRIPT_DIR/icon.png" ]; then
+    if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/icon.png" ]; then
         install -Dm644 "$SCRIPT_DIR/icon.png" "$ICON_FILE"
     elif curl -fsSL --retry 3 "$ICON_URL" -o "$ICON_FILE.tmp"; then
         mv "$ICON_FILE.tmp" "$ICON_FILE"
@@ -400,11 +373,6 @@ Terminal=false
 Categories=Game;
 StartupNotify=true
 StartupWMClass=empiresxhd.exe
-Actions=windowed;
-
-[Desktop Action windowed]
-Name=Play in a window
-Exec=$LAUNCHER_BIN --windowed
 EOF
 
     chmod +x "$DESKTOP_FILE"
@@ -451,5 +419,4 @@ echo "Run game from application menu:"
 echo "Age of Empires - Rise of Rome"
 echo
 echo "Or manually:"
-echo "$LAUNCHER_BIN              (borderless fullscreen + cursor lock)"
-echo "$LAUNCHER_BIN --windowed   (windowed)"
+echo "$LAUNCHER_BIN"
